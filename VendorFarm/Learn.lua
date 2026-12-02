@@ -157,7 +157,14 @@ end
 function ns.Effective(m)
   local o = ns.CombinedObs and ns.CombinedObs(m.id) or ns.ObsFor(m.id)
   local w = ns.Weight(o)
-  if m.observedOnly and w > 0 then w = 1 end   -- nothing in the database to blend with
+  if m.observedOnly then
+    -- Nothing in the database: start from a typical mob of this level (coin + loot value) and let
+    -- real kills take over: half-way at 30 kills, so a lucky green in 3 kills can't top the list.
+    local lvl = (m.minL + m.maxL) / 2
+    m = setmetatable({ coin = ns.CoinForLevel and ns.CoinForLevel(lvl) or 0,
+      rest = ns.LootForLevel and ns.LootForLevel(lvl) or 0 }, { __index = m })
+    w = (VendorFarmDB.learn and o and o.k and o.k > 0) and o.k / (o.k + 30) or 0
+  end
   if w == 0 then return m.coin, m.items, m.rest, m.skin, 0, o end
   local e = {}
   for _, it in ipairs(m.items) do e[it[1]] = (1 - w) * it[2] end

@@ -55,6 +55,11 @@ end
 -- every spawn of one mob as { uiMap, x 0-1, y 0-1 }
 local function spawnsOf(id)
   local out = {}
+  local m = ns.IndexMobs and ns.IndexMobs()[id]
+  if m and m.spots and m.uiMap and #m.spots > 0 then   -- seeded Forever mob
+    for _, c in ipairs(m.spots) do out[#out + 1] = { m.uiMap, c[1] / 100, c[2] / 100 } end
+    return out
+  end
   if not (NpcDB and NpcDB.spawns) then return out end
   local ok, sp = pcall(NpcDB.spawns, id)
   if not ok or type(sp) ~= "table" then return out end

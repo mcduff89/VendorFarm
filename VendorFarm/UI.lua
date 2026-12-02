@@ -60,12 +60,19 @@ local function showTooltip(row)
   if o and o.k and o.k > 0 then
     local own = o.ownK or o.k
     if own > 0 then GameTooltip:AddDoubleLine("Your kills", tostring(own), 0.4, 1, 0.4, 0.4, 1, 0.4) end
+    if (o.everK or 0) > 0 then
+      GameTooltip:AddDoubleLine("Everloot kills (Forever)", tostring(o.everK), 0.85, 0.53, 1, 0.85, 0.53, 1)
+    end
     if (o.players or 0) > 0 then
       GameTooltip:AddDoubleLine("Community kills", ("%d from %d players"):format(o.otherK, o.players), 0.4, 0.8, 1, 0.4, 0.8, 1)
     end
     GameTooltip:AddDoubleLine("Learned weight", ("%d%%"):format(math.floor(w * 100 + 0.5)), 0.8, 0.8, 0.8, 1, 1, 1)
   end
-  if m.observedOnly then GameTooltip:AddLine("Not in the database: from your kills only.", 0.4, 1, 0.4, true) end
+  if m.seeded and r.unknown then
+    GameTooltip:AddLine((ns.EverlootAvailable() and "New WoW Forever mob: Everloot has no kills of it yet. Kill a few and its value fills in from your loot (and synced players')." or "New WoW Forever mob with no drop data yet. Install Tnny's Mob Loot for Everloot's Forever drop rates, or kill a few and it learns from your loot."), 1, 0.6, 0.2, true)
+  end
+  if m.observedOnly then GameTooltip:AddLine("Not in the CMaNGOS database: starts as a typical mob of its level, and the recorded kills take over (half-way at 30 kills).", 0.4, 1, 0.4, true) end
+  if m.guessLvl then GameTooltip:AddLine("Level is a guess from the area until you've seen one.", 0.6, 0.6, 0.6, true) end
   GameTooltip:AddDoubleLine("Coin per kill", money(coin), 1, 0.82, 0, 1, 1, 1)
   local parts = {}
   local function collect(list, tag)
@@ -102,7 +109,7 @@ local function showTooltip(row)
   if rest > 0.5 then GameTooltip:AddDoubleLine("Other small drops", money(rest), 0.6, 0.6, 0.6, 1, 1, 1) end
   GameTooltip:AddDoubleLine("Value per kill", money(r.perKill), 1, 0.82, 0, 1, 1, 1)
   GameTooltip:AddLine(" ")
-  GameTooltip:AddLine(w > 0 and "Drop rates: your and other players' kills blended with the CMaNGOS vanilla DB." or "Drop rates: CMaNGOS vanilla DB, not Forever-measured.", 0.6, 0.6, 0.6, true)
+  GameTooltip:AddLine(w > 0 and "Drop rates: your, synced and Everloot (Forever-measured) kills blended with the CMaNGOS vanilla DB." or "Drop rates: CMaNGOS vanilla DB, not Forever-measured.", 0.6, 0.6, 0.6, true)
   GameTooltip:AddLine("Each line: price per item, then what it adds per kill (chance x price).", 0.6, 0.6, 0.6, true)
   if VendorFarmDB.useAH then
     GameTooltip:AddLine("|cff80c0ffAH|r = Auctionator's last scan (Nd = days old), used minus the 5% cut when it beats the vendor price.", 0.6, 0.6, 0.6, true)
@@ -276,7 +283,7 @@ local function build()
       if root.CreateDivider then root:CreateDivider() end
       for _, z in ipairs(ns.ZoneList()) do
         local name = z.name
-        root:CreateRadio(("%s |cff888888%d-%d|r"):format(name, z.lo, z.hi), function() return VendorFarmDB.zone == name end, function() setZone(name) end)
+        root:CreateRadio(("%s |cff888888%d-%d|r%s"):format(name, z.lo, z.hi, z.new and " |cffff9933new|r" or ""), function() return VendorFarmDB.zone == name end, function() setZone(name) end)
       end
     end)
   else
@@ -496,14 +503,19 @@ function ns.Refresh(newLevel)
       local o = ns.CombinedObs and ns.CombinedObs(m.id) or ns.ObsFor(m.id)
       local mark = ""
       if VendorFarmDB.learn and o and o.k and o.k > 0 then
-        mark = ((o.ownK or o.k) > 0) and " |cff66ff66•|r" or " |cff66ccff•|r"   -- green: yours, blue: community only
+        mark = ((o.ownK or o.k) > 0) and " |cff66ff66•|r" or (((o.otherK or 0) > 0) and " |cff66ccff•|r" or " |cffd987ff•|r")   -- green: yours, blue: synced players, purple: Everloot only
       end
       row:SetSelected(r.target)
       row.name:SetText((r.target and "|cffffd100>|r " or "") .. m.name .. (m.rank ~= 0 and " |cffffd100*|r" or "") .. mark)
-      row.lvl:SetText(m.minL == m.maxL and m.minL or (m.minL .. "-" .. m.maxL))
+      row.lvl:SetText((m.guessLvl and "~" or "") .. (m.minL == m.maxL and m.minL or (m.minL .. "-" .. m.maxL)))
       row.zone:SetText((ns.ZoneName(m)))
-      row.kill:SetText(money(r.perKill))
-      row.hour:SetText(money(r.perHour))
+      if r.unknown then
+        row.kill:SetText("|cffff9933?|r")
+        row.hour:SetText("|cff888888kill to learn|r")
+      else
+        row.kill:SetText(money(r.perKill))
+        row.hour:SetText(money(r.perHour))
+      end
       row:Show()
     else
       row:Hide()

@@ -1,0 +1,53 @@
+-- VendorFarm: mobs in zones that are new on WoW Forever, so the CMaNGOS data has none of them.
+-- Names, NPC IDs, levels and spawn spots from clancamp.gg (client 1.60.1.70888) and your own kills.
+-- No drop data exists yet: each mob learns its value from your (and synced) kills.
+-- "id" = "name|minLvl|maxLvl|rank|zone|uiMapID|x,y;x,y"   (~ before minLvl = level guessed from the area)
+local _, ns = ...
+ns.SEEDS = {
+-- Riverglades
+[255850]="Bolder'ok Brute|~39|41|0|Riverglades|2548|67.1,25.9;71.8,29.0;73.3,34.3",
+[272313]="Brineshell Clacker|39|40|0|Riverglades|2548|56.3,83.5;60.4,80.0;63.5,88.3;68.9,79.8",
+[272315]="Brineshell Snapper|~39|41|0|Riverglades|2548|80.1,54.2;88.9,36.0",
+[257901]="Eastsea Buccaneer|~40|42|0|Riverglades|2548|81.6,41.5;83.0,40.0;85.7,40.3;88.8,34.7",
+[257910]="Eastsea Musketeer|~40|42|0|Riverglades|2548|81.4,42.7;83.3,39.5;85.8,40.0;89.1,36.5",
+[257915]="Eastsea Raider|~40|42|0|Riverglades|2548|75.8,31.1;76.6,34.0;76.9,30.4;89.2,39.5",
+[259046]="Freshwater Crocolisk|38|39|0|Riverglades|2548|43.3,54.6;44.4,53.8;47.9,56.8;64.9,33.9",
+[263307]="Glade Viper|~38|39|0|Riverglades|2548|65.5,58.3",
+[259269]="High Plains Buzzard|38|39|0|Riverglades|2548|24.2,66.0;30.5,59.7;32.9,66.5;40.0,45.1",
+[258588]="Jumbo Crawfish|~38|39|0|Riverglades|2548|56.4,45.8",
+[263343]="Low Plains Buzzard|37|38|0|Riverglades|2548|61.7,50.5;66.4,69.2;67.4,65.2;71.0,49.9",
+[255851]="Mature Paletusk|38|39|0|Riverglades|2548|67.3,69.3;72.9,51.1;74.7,51.9;79.9,57.1",
+[258573]="Mudfin Oracle|36|36|0|Riverglades|2548|44.2,56.0;49.2,79.8",
+[255898]="Murloc Oracle|~37|38|0|Riverglades|2548|67.6,78.1",
+[256801]="Murloc Warrior|~37|38|0|Riverglades|2548|65.4,73.9",
+[260995]="Ogre Miner|~40|41|0|Riverglades|2548|27.7,36.7",
+[268831]="Plains Prowler|~39|40|0|Riverglades|2548|67.2,37.7;68.0,37.6;76.6,39.2;77.9,40.0",
+[255769]="Redridge Brute|37|38|0|Riverglades|2548|16.6,68.0;17.8,67.8;20.2,67.3;27.8,55.5",
+[255770]="Redridge Mystic|36|36|0|Riverglades|2548|17.7,67.3;19.7,67.2;20.8,67.3;30.4,63.3",
+[255774]="Redridge Scout|~36|37|0|Riverglades|2548|21.6,67.3",
+[255772]="Redridge Trapper|36|37|0|Riverglades|2548|16.8,68.1;18.1,67.7;21.7,67.3;30.6,60.5",
+[259052]="Rog'mar Poacher|38|39|0|Riverglades|2548|56.8,49.2;58.2,48.8;61.3,49.5;65.6,48.2",
+[262037]="Roosting Duskbat|38|38|0|Riverglades|2548|60.3,85.8;60.5,84.7;61.5,84.8;62.2,84.7",
+[263348]="Roving Tallstrider|37|37|0|Riverglades|2548|59.6,47.9;61.8,48.6;64.0,47.0;69.1,55.4",
+[255901]="Sand Crawler|37|37|0|Riverglades|2548|64.1,74.1;66.1,87.6",
+[256807]="Shore Crawler|~38|40|0|Riverglades|2548|78.9,50.5;81.1,47.9;88.2,31.4;88.8,35.0",
+[256799]="Twilight Champion|44|44|0|Riverglades|2548|27.8,54.6;27.8,48.5;28.7,37.0;32.1,43.9",
+[256797]="Twilight Corrupter|~41|42|0|Riverglades|2548|28.7,49.7;28.8,36.7",
+[256800]="Twilight Enforcer|~41|42|0|Riverglades|2548|28.0,45.7;35.7,44.3;35.9,44.9",
+[256795]="Twilight Fanatic|~40|41|0|Riverglades|2548|28.1,45.6;34.7,44.5;35.7,44.6",
+[260968]="Twilight Mauler|~41|42|0|Riverglades|2548|75.5,30.6;76.4,30.7",
+[256798]="Twilight Neophyte|37|37|0|Riverglades|2548|43.0,52.1;45.0,52.4;46.8,43.7;52.2,54.5",
+[256952]="Twilight Raider|40|40|0|Riverglades|2548|41.9,44.6;42.9,46.1;51.9,54.5;54.7,46.6",
+[254560]="Twilight Shadowmancer|~39|40|0|Riverglades|2548|46.3,54.0;50.8,41.4",
+[260996]="Twilight Subjugator|~41|42|0|Riverglades|2548|27.7,36.7",
+[257017]="Twilight Worg|~38|39|0|Riverglades|2548|52.3,54.4",
+[259055]="Wildplains Huntress|~39|40|0|Riverglades|2548|61.5,50.0",
+[258331]="Young Paletusk|37|37|0|Riverglades|2548|24.3,66.0;58.2,75.9;65.2,72.7;76.7,39.0",
+-- Shen'dralas
+[263681]="Bear|~40|42|0|Shen'dralas|2652|48.1,57.5;48.8,57.3;57.1,54.9;59.5,58.6",
+[255174]="Blind Screecher|~40|42|0|Shen'dralas|2652|47.2,44.6;47.7,86.3",
+[255238]="Magram Outrunner|~40|42|0|Shen'dralas|2652|47.6,85.9;49.5,55.8",
+[254572]="Malevolent Marigold|~41|43|0|Shen'dralas|2652|62.1,58.9;63.4,58.6",
+[253275]="Outcast Necrokhan|~41|43|0|Shen'dralas|2652|46.1,88.3;48.5,83.2;49.1,82.7;50.5,81.2",
+[253272]="Magram Necromancer|42|43|0|Shen'dralas|2652|",
+}

@@ -1,4 +1,4 @@
-# VendorFarm 2.5.0
+# VendorFarm 2.7.0
 
 Find the best gold per hour for your level in WoW Forever. VendorFarm ranks the mobs, dungeons and gathering spots around your level by expected gold per hour. It starts from real drop-rate data and learns from every kill, node and catch you make.
 
@@ -25,6 +25,8 @@ Every mob in your level range, ranked by gold per hour. Hover a row for every dr
 
 ## Features
 - **Mobs tab**: every mob in your level range, ranked by gold/hr. Set the range with the *From* box and a +0 to +5 dropdown. The **zone dropdown** shows everything in your current zone, or any zone you want to scout, at every level. Toggles cover elites, dungeon mobs, skinning loot and Auctionator prices.
+- **Forever-measured drop rates**: with [Tnny's Mob Loot](https://www.curseforge.com/wow/addons/tnnys-mob-loot) installed, VendorFarm reads its Everloot data (drop rates players recorded on WoW Forever, [everloot.app](https://everloot.app), CC BY-SA 4.0) while the game runs, and blends those kills in like another player's. It covers about 500 mobs, including many new Forever ones. Nothing from it is bundled with VendorFarm.
+- **New Forever zones**: Riverglades and Shen'dralas mobs are built in (names, levels and spawn spots), marked *new* in the zone dropdown. Nobody has published drop data for them yet, so they show "?" until you or a synced player kill a few, then they rank like any other mob. Mobs the database doesn't know that you kill anywhere else are learned the same way.
 - **Click rows** to track as many mobs as you like. Tracked mobs are highlighted and stay on top, show their combined gold/hr, get **spawn dots on the world map and minimap**, and the last one you picked gets a TomTom arrow to its main camp. Click again to stop tracking it. Hovering a row with the world map open lights up that mob's spawns.
 - **Dungeons tab**: every 5-man ranked by gold per full clear and per hour, with the 5-instances-an-hour cap. Your own runs replace the estimates.
 - **Gathering tab**: Herbalism, Mining, Skinning and Fishing checkboxes, with your skill shown. Herb and ore nodes are ranked by zone, counting only nodes your skill can gather, along with the best fishing zones and skinnable mobs. Tick **Skill-ups** to use it as a leveling guide instead: zones ranked by skill points per hour, with each node's colour for you and when to move on.
@@ -57,6 +59,8 @@ Works on its own. Recommended: **QuestieDB** (zones, spawn locations, friendly-N
 - **Other players (1.6.0+):** VendorFarm users share kill/loot totals through hidden addon messages, all inside the game. Turn it off in settings.
 - **Your own kills (1.2.0+):** every corpse you loot is recorded per mob. Rates blend from the database toward yours and use only yours after the "Kills until your own drop rates take over" setting (100 by default).
 - **Drop rates, coin, levels, spawn counts, respawn times:** CMaNGOS Classic-DB (vanilla 1.12, release z2815, GPL-3.0). These are an emulator database's values, not measured on Forever. Forever-only mobs are missing.
+- **Forever drop rates (optional):** Everloot contributors ([everloot.app](https://everloot.app), CC BY-SA 4.0), read at runtime from Tnny's Mob Loot's ForeverData.lua when that addon is installed.
+- **Riverglades and Shen'dralas mobs:** names, NPC IDs, levels and spawn spots from [clancamp.gg](https://clancamp.gg/wow/forever/zones) (DataForever.lua).
 - **Sell prices:** read live from your client (`GetItemInfo`), so Forever's own vendor prices are used. Rows tagged `db` in the tooltip use the Classic price until the item is cached.
 - **Zone names and waypoints:** QuestieDB, if loaded. Friendly town/guard NPCs are filtered out with QuestieDB as well.
 - **Kills per hour** is a model: 3600 / seconds per kill, capped by spawn count x 3600 / respawn time. Set seconds per kill to your real pace.
@@ -67,6 +71,8 @@ Rebuild the data with `tools/build.py` (parse the CMaNGOS SQL dump with `tools/p
 GPL-3.0 (see LICENSE). Drop rates, vendors, herb/ore nodes and fishing loot come from the [CMaNGOS Classic-DB](https://github.com/cmangos/classic-db) (GPL-3.0). Zones and spawn coordinates are read at runtime from QuestieDB; waypoints and map pins use TomTom / HereBeDragons. No code from those addons is included.
 
 ## Changelog
+- 2.7.0 (2026-11-23): Reads Everloot's Forever drop rates from Tnny's Mob Loot when it's installed (purple dot = Everloot kills only, count in the tooltip). Mobs missing from the database now start from a typical mob of their level (coin and loot) and move to their recorded kills, half-way at 30 kills, so one lucky drop in a handful of kills can't top the list.
+- 2.6.0 (2026-11-23): Added the Forever-only zones Riverglades (38 hostile mobs) and Shen'dralas (6) from clancamp.gg, with levels and spawn spots for spawn dots and the TomTom arrow. They show "? / kill to learn" until someone kills them, and only when their zone is picked until then. Zones known only from your own kills now appear in the zone dropdown too.
 - 2.5.0 (2026-11-15): The Zone box is now a **zone dropdown**. "All zones" (the default) works as before: the best spots for your level range. "Current zone" is pinned at the top, and every other zone is listed A-Z with its mob levels, so you can scout places you aren't in. Picking any zone ignores the level range and shows everything there, on the Mobs and Gathering tabs. A ticked Zone box from before becomes "Current zone".
 - 2.4.1 (2026-11-15): The Zone box now ignores the level range on the Mobs tab: it lists every mob in your current zone, any level. Gathering already worked this way.
 - 2.4.0 (2026-11-15): **Skill-ups** box on the Gathering tab turns it into a leveling guide: zones are ranked by skill points per hour at your current Herbalism, Mining, Skinning or Fishing skill. Hover a zone to see each node's colour for you (orange, yellow, green, grey), when it goes grey, and roughly at what skill to move on. Chances start at the usual Classic values (orange 100%, yellow 75%, green 25%) and are learned from your own herbs, ore and fishing. Skinning now skips mobs your skill is too low to skin.

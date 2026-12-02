@@ -52,6 +52,12 @@ function ns.CombinedObs(id)
     if isOwn then c.ownK = r.k else c.players = c.players + 1; c.otherK = c.otherK + r.k end
   end
   add(own, true)
+  -- Forever drop rates from Tnny's Mob Loot (Everloot), counted like one more player's kills
+  local ev = ns.EverlootRecord and ns.EverlootRecord(id)
+  if ev then
+    add(ev, false)
+    c.players, c.otherK, c.everK = c.players - 1, c.otherK - ev.k, ev.k
+  end
   if db.syncUse then
     for origin, recs in pairs(db.shared or {}) do
       if origin ~= me then add(recs[id], false) end

@@ -1,6 +1,6 @@
 -- VendorFarm Core: data parsing, pricing and the gold/hr model.
 local ADDON, ns = ...
-ns.VERSION = "2.5.0"
+ns.VERSION = "2.7.0"
 
 local DEFAULTS = {
   below = 4,          -- levels under you to include
@@ -77,6 +77,47 @@ function ns.Parse()
   ns.MOBS, ns.ITEMS = nil, nil -- free the strings
   return mobs
 end
+
+-- Forever-only mobs (DataForever.lua): known names, levels and spawn spots, no drop data.
+-- They act like mobs you've recorded yourself: value comes from your and synced kills.
+local seeds
+function ns.Seeds()
+  if seeds then return seeds end
+  seeds = {}
+  for id, s in pairs(ns.SEEDS or {}) do
+    local name, lo, hi, rank, zone, uiMap, spots = strsplit("|", s)
+    local guess = lo:sub(1, 1) == "~"
+    local m = { id = id, name = name, minL = tonumber((lo:gsub("~", ""))), maxL = tonumber(hi), rank = tonumber(rank) or 0,
+      coin = 0, spawns = 0, map = 0, items = {}, rest = 0, skin = {}, respawn = 0, zoneName = zone,
+      uiMap = tonumber(uiMap), spots = {}, observedOnly = true, seeded = true, guessLvl = guess }
+    for x, y in (spots or ""):gmatch("([%d.]+),([%d.]+)") do m.spots[#m.spots + 1] = { tonumber(x), tonumber(y) } end
+    seeds[#seeds + 1] = m
+  end
+  ns.SEEDS = nil
+  return seeds
+end
+
+-- Has anyone (you or synced players) killed this mob yet?
+function ns.Learned(m)
+  local o = ns.CombinedObs and ns.CombinedObs(m.id) or (ns.ObsFor and ns.ObsFor(m.id))
+  return o and o.k and o.k > 0 and o or nil
+end
+
+-- Seeded mobs take real levels from your kills once you've seen them.
+local function seedLevels(m)
+  local o = ns.ObsFor and ns.ObsFor(m.id)
+  if o and o.lo and o.hi then m.minL, m.maxL, m.guessLvl = o.lo, o.hi, false; if o.r then m.rank = o.r end end
+end
+
+local function knownIds()
+  if not ns.known then
+    ns.known = {}
+    for _, m in ipairs(ns.Parse()) do ns.known[m.id] = true end
+    for _, m in ipairs(ns.Seeds()) do ns.known[m.id] = true end
+  end
+  return ns.known
+end
+ns.KnownIds = knownIds
 
 -- Prices -------------------------------------------------------------------
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
@@ -165,11 +206,11 @@ function ns.IndexMobs()
   ns.byId = ns.byId or {}
   if not ns.indexed then
     for _, m in ipairs(ns.Parse()) do ns.byId[m.id] = m end
+    for _, m in ipairs(ns.Seeds()) do ns.byId[m.id] = m end
     ns.indexed = true
   end
   if VendorFarmDB.learn and ns.ObservedOnly then
-    if not ns.known then ns.known = {}; for _, m in ipairs(ns.Parse()) do ns.known[m.id] = true end end
-    for _, m in ipairs(ns.ObservedOnly(ns.known)) do ns.byId[m.id] = ns.byId[m.id] or m end
+    for _, m in ipairs(ns.ObservedOnly(knownIds())) do ns.byId[m.id] = ns.byId[m.id] or m end
   end
   return ns.byId
 end
@@ -278,6 +319,21 @@ function ns.ZoneList()
       end
     end
   end
+  -- new Forever zones: seeded mobs plus mobs only your kills know about
+  local extra = {}
+  for _, m in ipairs(ns.Seeds()) do extra[#extra + 1] = m end
+  if VendorFarmDB and VendorFarmDB.learn then
+    for _, m in ipairs(ns.ObservedOnly(knownIds())) do extra[#extra + 1] = m end
+  end
+  for _, m in ipairs(extra) do
+    local name = m.zoneName
+    if name and name ~= "" and m.minL then
+      local z = by[name] or { name = name, lo = m.minL, hi = m.maxL, n = 0 }
+      z.lo = math.min(z.lo, m.minL); z.hi = math.max(z.hi, m.maxL); z.n = z.n + 1
+      if m.seeded then z.new = true end
+      by[name] = z
+    end
+  end
   zoneList = {}
   for _, z in pairs(by) do if z.n >= 3 then zoneList[#zoneList + 1] = z end end
   table.sort(zoneList, function(a, b) return a.name < b.name end)
@@ -290,15 +346,14 @@ function ns.Rank(level)
   local lo, hi = level - db.below, level + db.above
   local out = {}
   local all = ns.Parse()
-  if db.learn then
-    if not ns.known then ns.known = {}; for _, m in ipairs(all) do ns.known[m.id] = true end end
-    local extra = ns.ObservedOnly(ns.known)
-    if #extra > 0 then
-      local merged = {}
-      for i = 1, #all do merged[i] = all[i] end
-      for _, m in ipairs(extra) do merged[#merged + 1] = m end
-      all = merged
+  do
+    local merged = {}
+    for i = 1, #all do merged[i] = all[i] end
+    for _, m in ipairs(ns.Seeds()) do seedLevels(m); merged[#merged + 1] = m end
+    if db.learn then
+      for _, m in ipairs(ns.ObservedOnly(knownIds())) do merged[#merged + 1] = m end
     end
+    all = merged
   end
   ns.byId = ns.byId or {}
   local here = ns.SelectedZone()
@@ -312,15 +367,20 @@ function ns.Rank(level)
     -- a zone picked in the dropdown: every mob in that zone, whatever its level
     local okLevel = here or (mid >= lo and mid <= hi)
     local isTarget = targets[m.id]
-    if isTarget or (okLevel and okRank and okMap and okZone and not friendly(m)) then
+    -- a seeded mob nobody has killed yet has no value, so it only shows when its zone is picked
+    local okSeed = not m.seeded or here or (db.learn and ns.Learned(m))
+    if isTarget or (okLevel and okRank and okMap and okZone and okSeed and not friendly(m)) then
       local v = ns.ValuePerKill(m)
       local kph = ns.KillsPerHour(m)
-      out[#out+1] = { mob = m, perKill = v, kph = kph, perHour = v * kph, target = isTarget }
+      out[#out+1] = { mob = m, perKill = v, kph = kph, perHour = v * kph, target = isTarget,
+        unknown = m.seeded and not (db.learn and ns.Learned(m)) or nil }
     end
   end
   -- your picked targets stay on top, then best gold/hr
   table.sort(out, function(a, b)
     if (a.target and 1 or 0) ~= (b.target and 1 or 0) then return a.target and true or false end
+    if (a.unknown and 1 or 0) ~= (b.unknown and 1 or 0) then return b.unknown and true or false end
+    if a.unknown then return a.mob.minL < b.mob.minL end
     return a.perHour > b.perHour
   end)
   return out
@@ -385,6 +445,20 @@ function ns.Waypoint(m)
   -- second click on the same mob removes its arrow; a different mob replaces it
   if activeWP and activeWP.id == m.id then clearWaypoint(); return end
   clearWaypoint()
+  if m.spots and #m.spots > 0 and m.uiMap and TomTom and TomTom.AddWaypoint then
+    -- seeded Forever mob: the spot closest to the middle of its spawns
+    local sx, sy = 0, 0
+    for _, c in ipairs(m.spots) do sx, sy = sx + c[1], sy + c[2] end
+    sx, sy = sx / #m.spots, sy / #m.spots
+    local best, bd
+    for _, c in ipairs(m.spots) do
+      local d = (c[1] - sx)^2 + (c[2] - sy)^2
+      if not bd or d < bd then best, bd = c, d end
+    end
+    local uid = TomTom:AddWaypoint(m.uiMap, best[1] / 100, best[2] / 100, { title = m.name .. " (VendorFarm)", from = "VendorFarm" })
+    activeWP = { id = m.id, uid = uid }
+    return
+  end
   if not (TomTom and TomTom.AddWaypoint and NpcDB and NpcDB.spawns) then
     print("|cffffd100VendorFarm|r: waypoints need TomTom and QuestieDB."); return
   end
